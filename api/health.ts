@@ -7,7 +7,7 @@ import {
   NLU_COLLECTION,
   SPARSE_MODEL,
 } from "./_lib/config.js";
-import { post, QdrantError } from "./_lib/qdrant.js";
+import { post } from "./_lib/qdrant.js";
 
 /**
  * Liveness plus the two things that actually break: a collection that is not
@@ -34,7 +34,10 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
         collections[label] = result.count;
         if (result.count === 0) ok = false;
       } catch (err) {
-        collections[label] = err instanceof QdrantError ? `error: ${err.message}` : "error";
+        // The cause goes to the function log; the response only says which
+        // collection failed.
+        console.error(`health check failed for ${label}:`, err);
+        collections[label] = "error";
         ok = false;
       }
     }),

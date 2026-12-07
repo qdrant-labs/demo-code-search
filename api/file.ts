@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 
 import { FILE_COLLECTION } from "./_lib/config.js";
-import { post, QdrantError } from "./_lib/qdrant.js";
+import { post, sendError } from "./_lib/qdrant.js";
 
 type FilePayload = {
   path: string;
@@ -39,7 +39,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     );
     res.status(200).json({ result: result.points.map((p) => p.payload) });
   } catch (err) {
-    const status = err instanceof QdrantError ? err.status : 500;
-    res.status(status).json({ detail: err instanceof Error ? err.message : String(err) });
+    sendError(res, err);
   }
 }

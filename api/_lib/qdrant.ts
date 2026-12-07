@@ -9,6 +9,8 @@
  * milliseconds instead of loading a model.
  */
 
+import type { VercelResponse } from "@vercel/node";
+
 const RAW_URL = process.env.QDRANT_URL ?? "";
 const API_KEY = process.env.QDRANT_API_KEY ?? "";
 
@@ -79,6 +81,17 @@ export async function post<T>(path: string, body: unknown): Promise<{ result: T;
   }
 
   return { result: payload.result, usage: payload.usage };
+}
+
+/**
+ * Answer a failed request. QdrantError messages carry whatever the cluster
+ * said, which is for whoever reads the function log, not for the caller: the
+ * cause is logged and the response gets a fixed message with the same status.
+ */
+export function sendError(res: VercelResponse, err: unknown): void {
+  console.error("request failed:", err);
+  const status = err instanceof QdrantError ? err.status : 500;
+  res.status(status).json({ detail: "The search backend is temporarily unavailable." });
 }
 
 /** Total billable inference tokens across every model in one response. */
