@@ -2,11 +2,15 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 
 import { cacheGet, cacheKey, cacheSet } from "./_lib/cache.js";
 import { DENSE_MODEL, INDEXED_COMMIT, SPARSE_MODEL } from "./_lib/config.js";
-import { QdrantError } from "./_lib/qdrant.js";
+import { QdrantError, sendError } from "./_lib/qdrant.js";
 import { search } from "./_lib/search.js";
 
+/** Longer queries are cut to this many characters before they are embedded. */
+const MAX_QUERY_LENGTH = 256;
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  const query = typeof req.query.query === "string" ? req.query.query.trim() : "";
+  const query =
+    typeof req.query.query === "string" ? req.query.query.trim().slice(0, MAX_QUERY_LENGTH) : "";
   if (!query) {
     res.status(400).json({ detail: "query is required" });
     return;
@@ -54,7 +58,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
       return;
     }
-    const status = err instanceof QdrantError ? err.status : 500;
-    res.status(status).json({ detail: err instanceof Error ? err.message : String(err) });
+    sendError(res, err);
   }
 }
